@@ -2,7 +2,7 @@
 
 ## 启动
 
-需要 Node.js 22+。
+需要 Node.js 22+。本地用内置 PGlite 保存数据；发布后的预览使用平台提供的 Postgres。
 
 ```bash
 cd /path/to/nail-salon

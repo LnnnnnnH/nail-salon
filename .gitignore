@@ -1,4 +1,5 @@
 node_modules/
+.pglite/
 server/data/*.db
 server/data/*.db-*
 server/uploads/*

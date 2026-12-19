@@ -15,9 +15,9 @@ function verifyPassword(password, stored) {
   return crypto.timingSafeEqual(expected, check);
 }
 
-function createSession(role, subjectId) {
+async function createSession(role, subjectId) {
   const token = crypto.randomBytes(24).toString('hex');
-  db.prepare(
+  await db.prepare(
     'INSERT INTO sessions (token, role, subject_id, created_at) VALUES (?, ?, ?, ?)'
   ).run(token, role, subjectId, nowIso());
   return token;
@@ -29,30 +29,38 @@ function readToken(req) {
   return '';
 }
 
-function getSession(req) {
+async function getSession(req) {
   const token = readToken(req);
   if (!token) return null;
-  return db.prepare('SELECT * FROM sessions WHERE token = ?').get(token) || null;
+  return (await db.prepare('SELECT * FROM sessions WHERE token = ?').get(token)) || null;
 }
 
-function requireAdmin(req, res, next) {
-  const session = getSession(req);
-  if (!session || session.role !== 'admin') {
-    return res.status(401).json({ error: '请先登录管理后台' });
+async function requireAdmin(req, res, next) {
+  try {
+    const session = await getSession(req);
+    if (!session || session.role !== 'admin') {
+      return res.status(401).json({ error: '请先登录管理后台' });
+    }
+    req.adminId = session.subject_id;
+    next();
+  } catch (err) {
+    next(err);
   }
-  req.adminId = session.subject_id;
-  next();
 }
 
-function requireCustomer(req, res, next) {
-  const session = getSession(req);
-  if (!session || session.role !== 'customer') {
-    return res.status(401).json({ error: '请先登录' });
+async function requireCustomer(req, res, next) {
+  try {
+    const session = await getSession(req);
+    if (!session || session.role !== 'customer') {
+      return res.status(401).json({ error: '请先登录' });
+    }
+    const user = await db.prepare('SELECT * FROM users WHERE id = ?').get(session.subject_id);
+    if (!user) return res.status(401).json({ error: '请先登录' });
+    req.user = user;
+    next();
+  } catch (err) {
+    next(err);
   }
-  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(session.subject_id);
-  if (!user) return res.status(401).json({ error: '请先登录' });
-  req.user = user;
-  next();
 }
 
 module.exports = {

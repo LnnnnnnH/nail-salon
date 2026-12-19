@@ -42,19 +42,19 @@ function listStartTimes(openTime, closeTime, slotMinutes) {
   return starts;
 }
 
-function getSettings(storeId) {
+async function getSettings(storeId) {
   return db.prepare('SELECT * FROM business_settings WHERE store_id = ?').get(storeId);
 }
 
-function getDayHours(storeId, dateStr) {
-  const holiday = db
+async function getDayHours(storeId, dateStr) {
+  const holiday = await db
     .prepare('SELECT * FROM holidays WHERE store_id = ? AND date = ?')
     .get(storeId, dateStr);
   if (holiday) {
     return { closed: true, reason: holiday.reason || '休息日', holiday: true };
   }
   const weekday = weekdayOf(dateStr);
-  const hours = db
+  const hours = await db
     .prepare('SELECT * FROM business_hours WHERE store_id = ? AND weekday = ?')
     .get(storeId, weekday);
   if (!hours || hours.is_closed) {
@@ -67,8 +67,8 @@ function getDayHours(storeId, dateStr) {
   };
 }
 
-function occupyingAppointments(storeId, dateStr, excludeId) {
-  const rows = db
+async function occupyingAppointments(storeId, dateStr, excludeId) {
+  const rows = await db
     .prepare(
       `SELECT * FROM appointments
        WHERE store_id = ? AND date = ? AND status IN ('pending', 'confirmed')`
@@ -96,7 +96,7 @@ function storeCountOnSlot(appointments, slotStart, slotMinutes) {
   return appointments.filter((appt) => appointmentOccupiesSlot(appt, slotStart, slotMinutes)).length;
 }
 
-function inspectStart({
+async function inspectStart({
   storeId,
   date,
   startTime,
@@ -104,15 +104,15 @@ function inspectStart({
   technicianId,
   excludeAppointmentId,
 }) {
-  const settings = getSettings(storeId);
-  const hours = getDayHours(storeId, date);
+  const settings = await getSettings(storeId);
+  const hours = await getDayHours(storeId, date);
   const slotMinutes = settings.slot_minutes;
   const duration = Number(durationMinutes);
   const start = toMinutes(startTime);
   const end = start + duration;
   const endTime = fromMinutes(end);
   const slots = occupiedSlotStarts(startTime, duration, slotMinutes);
-  const appointments = occupyingAppointments(storeId, date, excludeAppointmentId);
+  const appointments = await occupyingAppointments(storeId, date, excludeAppointmentId);
 
   if (hours.closed) {
     return {
@@ -157,7 +157,7 @@ function inspectStart({
     };
   }
 
-  const technician = db
+  const technician = await db
     .prepare('SELECT * FROM technicians WHERE id = ? AND store_id = ? AND enabled = 1')
     .get(Number(technicianId), storeId);
   if (!technician) {
@@ -198,13 +198,14 @@ function inspectStart({
   return { ok: true, slots, end_time: endTime, hours, settings };
 }
 
-function technicianFreeStarts({ storeId, date, durationMinutes, technicianId, excludeAppointmentId }) {
-  const settings = getSettings(storeId);
-  const hours = getDayHours(storeId, date);
+async function technicianFreeStarts({ storeId, date, durationMinutes, technicianId, excludeAppointmentId }) {
+  const settings = await getSettings(storeId);
+  const hours = await getDayHours(storeId, date);
   if (hours.closed) return [];
   const starts = listStartTimes(hours.open_time, hours.close_time, settings.slot_minutes);
-  return starts.filter((start) => {
-    const result = inspectStart({
+  const free = [];
+  for (const start of starts) {
+    const result = await inspectStart({
       storeId,
       date,
       startTime: start,
@@ -212,16 +213,17 @@ function technicianFreeStarts({ storeId, date, durationMinutes, technicianId, ex
       technicianId,
       excludeAppointmentId,
     });
-    return result.ok;
-  });
+    if (result.ok) free.push(start);
+  }
+  return free;
 }
 
-function availability({ storeId, date, service, technicianId, excludeAppointmentId }) {
+async function availability({ storeId, date, service, technicianId, excludeAppointmentId }) {
   if (!technicianId) {
     return { error: '请选择美甲师', code: 'technician_required' };
   }
-  const settings = getSettings(storeId);
-  const hours = getDayHours(storeId, date);
+  const settings = await getSettings(storeId);
+  const hours = await getDayHours(storeId, date);
   if (hours.closed) {
     return {
       date,
@@ -232,8 +234,9 @@ function availability({ storeId, date, service, technicianId, excludeAppointment
     };
   }
   const starts = listStartTimes(hours.open_time, hours.close_time, settings.slot_minutes);
-  const slots = starts.map((start) => {
-    const result = inspectStart({
+  const slots = [];
+  for (const start of starts) {
+    const result = await inspectStart({
       storeId,
       date,
       startTime: start,
@@ -241,14 +244,14 @@ function availability({ storeId, date, service, technicianId, excludeAppointment
       technicianId,
       excludeAppointmentId,
     });
-    return {
+    slots.push({
       start,
       end: result.end_time,
       available: result.ok,
       reason: result.ok ? '' : result.error,
       code: result.ok ? '' : result.code,
-    };
-  });
+    });
+  }
   return {
     date,
     closed: false,
@@ -262,8 +265,8 @@ function availability({ storeId, date, service, technicianId, excludeAppointment
   };
 }
 
-function currentStoreId() {
-  const store = getStore();
+async function currentStoreId() {
+  const store = await getStore();
   return store ? store.id : null;
 }
 
