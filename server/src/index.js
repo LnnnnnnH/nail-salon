@@ -7,6 +7,8 @@ const { seed } = require('./seed');
 const {
   verifyPassword,
   createSession,
+  deleteSession,
+  hashPassword,
   requireAdmin,
   requireCustomer,
 } = require('./auth');
@@ -16,6 +18,8 @@ const {
   availability,
   getDayHours,
   currentStoreId,
+  isDate,
+  isTime,
 } = require('./booking');
 
 const app = express();
@@ -29,13 +33,34 @@ function wrap(fn) {
 
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
-app.use((req, res, next) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
-  if (req.method === 'OPTIONS') return res.sendStatus(204);
-  next();
-});
+const loginAttempts = new Map();
+
+function clientKey(req) {
+  return String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'local');
+}
+
+function tooManyLogins(req) {
+  const key = clientKey(req);
+  const now = Date.now();
+  const row = loginAttempts.get(key) || { count: 0, reset: now + 15 * 60 * 1000 };
+  if (now > row.reset) {
+    row.count = 0;
+    row.reset = now + 15 * 60 * 1000;
+  }
+  loginAttempts.set(key, row);
+  return row.count >= 8;
+}
+
+function recordLoginFailure(req) {
+  const key = clientKey(req);
+  const row = loginAttempts.get(key) || { count: 0, reset: Date.now() + 15 * 60 * 1000 };
+  row.count += 1;
+  loginAttempts.set(key, row);
+}
+
+function clearLoginFailures(req) {
+  loginAttempts.delete(clientKey(req));
+}
 
 app.use('/static', express.static(path.join(__dirname, '..', 'public', 'static')));
 app.use('/uploads', express.static(UPLOAD_DIR));
@@ -158,7 +183,7 @@ app.get('/api/availability', wrap(async (req, res) => {
     .prepare('SELECT * FROM services WHERE id = ? AND store_id = ? AND enabled = 1')
     .get(Number(req.query.service_id), sid);
   if (!service) return res.status(404).json({ error: '服务不存在' });
-  if (!req.query.date) return res.status(400).json({ error: '请选择日期' });
+  if (!isDate(req.query.date)) return res.status(400).json({ error: '请选择有效日期' });
   const result = await availability({
     storeId: sid,
     date: req.query.date,
@@ -170,9 +195,10 @@ app.get('/api/availability', wrap(async (req, res) => {
 }));
 
 app.post('/api/auth/mock-login', wrap(async (req, res) => {
-  const nickname = String(req.body.nickname || '模拟顾客').trim() || '模拟顾客';
+  const nickname = String(req.body.nickname || '模拟顾客').trim().slice(0, 40) || '模拟顾客';
   const phone = String(req.body.phone || '').trim();
-  const openid = String(req.body.openid || `mock-${phone || nickname}`).trim();
+  if (phone && !/^1\d{10}$/.test(phone)) return res.status(400).json({ error: '请填写11位手机号' });
+  const openid = String(req.body.openid || `mock-${phone || nickname}`).trim().slice(0, 80);
   let user = await db.prepare('SELECT * FROM users WHERE openid = ?').get(openid);
   if (!user) {
     await db.prepare(
@@ -243,7 +269,7 @@ app.post('/api/appointments', requireCustomer, wrap(async (req, res) => {
   if (!service) return res.status(404).json({ error: '服务不存在' });
   const date = String(req.body.date || '');
   const startTime = String(req.body.start_time || '');
-  if (!date || !startTime) return res.status(400).json({ error: '请选择预约日期和时间' });
+  if (!isDate(date) || !isTime(startTime)) return res.status(400).json({ error: '请选择有效的预约日期和时间' });
 
   const check = await inspectStart({
     storeId: sid,
@@ -321,15 +347,43 @@ app.post('/api/appointments/:id/cancel', requireCustomer, wrap(async (req, res) 
   res.json({ item: await appointmentView(updated) });
 }));
 
+app.get('/api/admin/setup-status', wrap(async (req, res) => {
+  const admin = await db.prepare('SELECT id FROM admin_users LIMIT 1').get();
+  res.json({ needs_setup: !admin });
+}));
+
+app.post('/api/admin/setup', wrap(async (req, res) => {
+  const existing = await db.prepare('SELECT id FROM admin_users LIMIT 1').get();
+  if (existing) return res.status(400).json({ error: '管理员已设置' });
+  const username = String(req.body.username || 'admin').trim() || 'admin';
+  const password = String(req.body.password || '');
+  if (password.length < 8) return res.status(400).json({ error: '密码至少 8 位' });
+  await db.prepare('INSERT INTO admin_users (username, password_hash) VALUES (?, ?)').run(
+    username,
+    hashPassword(password)
+  );
+  const admin = await db.prepare('SELECT * FROM admin_users WHERE username = ?').get(username);
+  const token = await createSession('admin', admin.id);
+  res.json({ token, username: admin.username });
+}));
+
 app.post('/api/admin/login', wrap(async (req, res) => {
+  if (tooManyLogins(req)) return res.status(429).json({ error: '尝试次数过多，请稍后再试' });
   const username = String(req.body.username || '').trim();
   const password = String(req.body.password || '');
   const admin = await db.prepare('SELECT * FROM admin_users WHERE username = ?').get(username);
   if (!admin || !verifyPassword(password, admin.password_hash)) {
+    recordLoginFailure(req);
     return res.status(401).json({ error: '账号或密码错误' });
   }
+  clearLoginFailures(req);
   const token = await createSession('admin', admin.id);
   res.json({ token, username: admin.username });
+}));
+
+app.post('/api/admin/logout', requireAdmin, wrap(async (req, res) => {
+  await deleteSession(req);
+  res.json({ ok: true });
 }));
 
 app.get('/api/admin/me', requireAdmin, wrap(async (req, res) => {
@@ -651,7 +705,7 @@ app.post('/api/admin/appointments/:id/reschedule', requireAdmin, wrap(async (req
   const date = String(req.body.date || row.date);
   const startTime = String(req.body.start_time || '');
   const technicianId = Number(req.body.technician_id || row.technician_id);
-  if (!startTime) return res.status(400).json({ error: '请选择新的开始时间' });
+  if (!isDate(date) || !isTime(startTime)) return res.status(400).json({ error: '请选择有效的预约日期和时间' });
   const service = await db.prepare('SELECT * FROM services WHERE id = ?').get(row.service_id);
   const sid = await storeId();
   const check = await inspectStart({

@@ -17,10 +17,17 @@ function verifyPassword(password, stored) {
 
 async function createSession(role, subjectId) {
   const token = crypto.randomBytes(24).toString('hex');
+  const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
   await db.prepare(
-    'INSERT INTO sessions (token, role, subject_id, created_at) VALUES (?, ?, ?, ?)'
-  ).run(token, role, subjectId, nowIso());
+    'INSERT INTO sessions (token, role, subject_id, created_at, expires_at) VALUES (?, ?, ?, ?, ?)'
+  ).run(token, role, subjectId, nowIso(), expires);
   return token;
+}
+
+async function deleteSession(req) {
+  const token = readToken(req);
+  if (!token) return;
+  await db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
 }
 
 function readToken(req) {
@@ -32,7 +39,13 @@ function readToken(req) {
 async function getSession(req) {
   const token = readToken(req);
   if (!token) return null;
-  return (await db.prepare('SELECT * FROM sessions WHERE token = ?').get(token)) || null;
+  const session = await db.prepare('SELECT * FROM sessions WHERE token = ?').get(token);
+  if (!session) return null;
+  if (session.expires_at && session.expires_at < nowIso()) {
+    await db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+    return null;
+  }
+  return session;
 }
 
 async function requireAdmin(req, res, next) {
@@ -67,6 +80,7 @@ module.exports = {
   hashPassword,
   verifyPassword,
   createSession,
+  deleteSession,
   requireAdmin,
   requireCustomer,
 };

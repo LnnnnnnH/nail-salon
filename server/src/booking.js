@@ -2,7 +2,16 @@ const { db, getStore } = require('./db');
 
 const OCCUPYING = ['pending', 'confirmed'];
 
+function isDate(value) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(value || ''));
+}
+
+function isTime(value) {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(value || ''));
+}
+
 function toMinutes(hhmm) {
+  if (!isTime(hhmm)) return NaN;
   const [h, m] = String(hhmm).split(':').map(Number);
   return h * 60 + m;
 }
@@ -104,11 +113,29 @@ async function inspectStart({
   technicianId,
   excludeAppointmentId,
 }) {
+  if (!isDate(date) || !isTime(startTime)) {
+    return {
+      ok: false,
+      code: 'invalid_time',
+      error: '请选择有效的预约日期和时间',
+      slots: [],
+      end_time: '',
+    };
+  }
   const settings = await getSettings(storeId);
   const hours = await getDayHours(storeId, date);
   const slotMinutes = settings.slot_minutes;
   const duration = Number(durationMinutes);
   const start = toMinutes(startTime);
+  if (!Number.isFinite(start) || !Number.isFinite(duration) || duration <= 0) {
+    return {
+      ok: false,
+      code: 'invalid_time',
+      error: '请选择有效的预约日期和时间',
+      slots: [],
+      end_time: '',
+    };
+  }
   const end = start + duration;
   const endTime = fromMinutes(end);
   const slots = occupiedSlotStarts(startTime, duration, slotMinutes);
@@ -275,6 +302,8 @@ module.exports = {
   toMinutes,
   fromMinutes,
   occupiedSlotStarts,
+  isDate,
+  isTime,
   inspectStart,
   technicianFreeStarts,
   availability,

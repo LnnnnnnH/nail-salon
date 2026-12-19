@@ -1,4 +1,11 @@
+const fs = require('fs');
+const path = require('path');
+
 const BASE = process.env.BASE || 'http://127.0.0.1:3000';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD
+  || (fs.existsSync(path.join(process.cwd(), '.local-admin-password'))
+    ? fs.readFileSync(path.join(process.cwd(), '.local-admin-password'), 'utf8').trim()
+    : '');
 
 async function req(path, options = {}) {
   const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
@@ -23,7 +30,7 @@ async function main() {
 
   const adminLogin = await req('/api/admin/login', {
     method: 'POST',
-    body: JSON.stringify({ username: 'admin', password: 'NailSalon2026' }),
+    body: JSON.stringify({ username: 'admin', password: ADMIN_PASSWORD }),
   });
   assert(adminLogin.status === 200, 'admin login failed');
   const adminAuth = { Authorization: `Bearer ${adminLogin.data.token}` };

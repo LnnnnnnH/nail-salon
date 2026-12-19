@@ -18,9 +18,9 @@ npm start
 ## 本地验收账号
 
 - 账号：`admin`
-- 密码：`NailSalon2026`
+- 密码：首次启动如果没有设置 `ADMIN_PASSWORD`，会写到本机文件 `.local-admin-password`。这个文件不进仓库。
 
-这是本地验收用的初始账号，不是生产密码。仓库里只保存密码哈希，启动时按上述默认值写入数据库。可用环境变量 `ADMIN_USERNAME`、`ADMIN_PASSWORD` 覆盖首次写入。
+仓库里只保存密码哈希。已有数据库会继续使用原来的管理员密码。
 
 ## 顾客端
 

@@ -14,6 +14,15 @@ const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '�
 
 function $(id) { return document.getElementById(id); }
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 async function api(path, options = {}) {
   const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
   if (state.token) headers.Authorization = `Bearer ${state.token}`;
@@ -65,7 +74,7 @@ async function render() {
       showLogin();
       return;
     }
-    main.innerHTML = `<p class="error">${err.message}</p>`;
+    main.innerHTML = `<p class="error">${escapeHtml(err.message)}</p>`;
   }
 }
 
@@ -77,7 +86,7 @@ async function renderStats(main) {
       <table>
         <thead><tr><th>日期</th><th>预约量</th><th>完成</th><th>取消</th></tr></thead>
         <tbody>
-          ${data.daily.map((row) => `<tr><td>${row.date}</td><td>${row.total}</td><td>${row.completed}</td><td>${row.cancelled}</td></tr>`).join('') || '<tr><td colspan="4">暂无数据</td></tr>'}
+          ${data.daily.map((row) => `<tr><td>${escapeHtml(row.date)}</td><td>${escapeHtml(row.total)}</td><td>${escapeHtml(row.completed)}</td><td>${escapeHtml(row.cancelled)}</td></tr>`).join('') || '<tr><td colspan="4">暂无数据</td></tr>'}
         </tbody>
       </table>
     </section>
@@ -86,7 +95,7 @@ async function renderStats(main) {
       <table>
         <thead><tr><th>服务</th><th>预约次数</th></tr></thead>
         <tbody>
-          ${data.popular.map((row) => `<tr><td>${row.name}</td><td>${row.total}</td></tr>`).join('') || '<tr><td colspan="2">暂无数据</td></tr>'}
+          ${data.popular.map((row) => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.total)}</td></tr>`).join('') || '<tr><td colspan="2">暂无数据</td></tr>'}
         </tbody>
       </table>
     </section>
@@ -111,11 +120,11 @@ async function renderAppointments(main) {
 function appointmentCard(item) {
   return `
     <article class="card item">
-      <div class="row"><strong>#${item.id} ${item.service.name}</strong><span class="badge">${STATUS[item.status] || item.status}</span></div>
-      <div>${item.date} ${item.start_time}-${item.end_time}</div>
-      <div>美甲师：${item.technician.name}</div>
-      <div>顾客：${item.user.nickname || ''} ${item.user.phone || '未留手机号'}</div>
-      <div>到店付款 ¥${item.price}</div>
+      <div class="row"><strong>#${escapeHtml(item.id)} ${escapeHtml(item.service.name)}</strong><span class="badge">${escapeHtml(STATUS[item.status] || item.status)}</span></div>
+      <div>${escapeHtml(item.date)} ${escapeHtml(item.start_time)}-${escapeHtml(item.end_time)}</div>
+      <div>美甲师：${escapeHtml(item.technician.name)}</div>
+      <div>顾客：${escapeHtml(item.user.nickname || '')} ${escapeHtml(item.user.phone || '未留手机号')}</div>
+      <div>到店付款 ¥${escapeHtml(item.price)}</div>
       <div class="actions">
         ${item.status === 'pending' ? `<button data-act="confirm" data-id="${item.id}">确认</button>` : ''}
         ${['pending', 'confirmed'].includes(item.status) ? `<button class="secondary" data-act="reschedule" data-id="${item.id}">改期</button>` : ''}
@@ -166,12 +175,12 @@ async function renderBanners(main) {
     <section class="grid cards">
       ${data.items.map((item) => `
         <article class="card item">
-          <img src="${item.image_url}" alt="" />
-          <strong>${item.title}</strong>
-          <div class="muted">排序 ${item.sort_order} · ${item.enabled ? '启用' : '停用'}</div>
+          <img src="${escapeHtml(item.image_url)}" alt="" />
+          <strong>${escapeHtml(item.title)}</strong>
+          <div class="muted">排序 ${escapeHtml(item.sort_order)} · ${item.enabled ? '启用' : '停用'}</div>
           <div class="actions">
-            <button class="secondary" data-edit="${item.id}">编辑</button>
-            <button class="danger" data-del="${item.id}">删除</button>
+            <button class="secondary" data-edit="${escapeHtml(item.id)}">编辑</button>
+            <button class="danger" data-del="${escapeHtml(item.id)}">删除</button>
           </div>
         </article>
       `).join('')}
@@ -221,10 +230,10 @@ async function renderCategories(main) {
     <section class="card">
       ${data.items.map((item) => `
         <div class="row" style="justify-content:space-between;border-bottom:1px solid #eadde0;padding:8px 0;">
-          <span>${item.name} · ${item.enabled ? '启用' : '停用'}</span>
+          <span>${escapeHtml(item.name)} · ${item.enabled ? '启用' : '停用'}</span>
           <span class="actions">
-            <button class="secondary" data-edit="${item.id}">编辑</button>
-            <button class="danger" data-del="${item.id}">删除</button>
+            <button class="secondary" data-edit="${escapeHtml(item.id)}">编辑</button>
+            <button class="danger" data-del="${escapeHtml(item.id)}">删除</button>
           </span>
         </div>
       `).join('')}
@@ -279,13 +288,13 @@ async function renderServices(main) {
     <section class="grid cards">
       ${services.items.map((item) => `
         <article class="card item">
-          <img src="${item.cover_image}" alt="" />
-          <strong>${item.name}</strong>
-          <div>¥${item.price} · ${item.duration_minutes} 分钟 · ${item.is_hot ? '热门' : '普通'}</div>
+          <img src="${escapeHtml(item.cover_image)}" alt="" />
+          <strong>${escapeHtml(item.name)}</strong>
+          <div>¥${escapeHtml(item.price)} · ${escapeHtml(item.duration_minutes)} 分钟 · ${item.is_hot ? '热门' : '普通'}</div>
           <div class="muted">${item.enabled ? '启用' : '停用'}</div>
           <div class="actions">
-            <button class="secondary" data-edit="${item.id}">编辑</button>
-            <button class="danger" data-del="${item.id}">删除</button>
+            <button class="secondary" data-edit="${escapeHtml(item.id)}">编辑</button>
+            <button class="danger" data-del="${escapeHtml(item.id)}">删除</button>
           </div>
         </article>
       `).join('')}
@@ -355,13 +364,13 @@ async function renderTechnicians(main) {
     <section class="grid cards">
       ${data.items.map((item) => `
         <article class="card item">
-          <img src="${item.avatar}" alt="" />
-          <strong>${item.name}</strong>
-          <div class="muted">${item.bio}</div>
+          <img src="${escapeHtml(item.avatar)}" alt="" />
+          <strong>${escapeHtml(item.name)}</strong>
+          <div class="muted">${escapeHtml(item.bio)}</div>
           <div>${item.enabled ? '启用' : '停用'}</div>
           <div class="actions">
-            <button class="secondary" data-edit="${item.id}">编辑</button>
-            <button class="danger" data-del="${item.id}">删除</button>
+            <button class="secondary" data-edit="${escapeHtml(item.id)}">编辑</button>
+            <button class="danger" data-del="${escapeHtml(item.id)}">删除</button>
           </div>
         </article>
       `).join('')}
@@ -490,7 +499,8 @@ $('login-form').addEventListener('submit', async (e) => {
   $('login-error').textContent = '';
   const form = new FormData(e.target);
   try {
-    const data = await api('/api/admin/login', {
+    const setupMode = e.target.dataset.mode === 'setup';
+    const data = await api(setupMode ? '/api/admin/setup' : '/api/admin/login', {
       method: 'POST',
       body: JSON.stringify({ username: form.get('username'), password: form.get('password') }),
     });
@@ -503,7 +513,8 @@ $('login-form').addEventListener('submit', async (e) => {
   }
 });
 
-$('logout-btn').onclick = () => {
+$('logout-btn').onclick = async () => {
+  try { await api('/api/admin/logout', { method: 'POST', body: '{}' }); } catch (err) {}
   state.token = '';
   localStorage.removeItem('admin_token');
   showLogin();
@@ -514,6 +525,16 @@ document.querySelectorAll('#nav button').forEach((btn) => {
 });
 
 (async function boot() {
+  try {
+    const setup = await api('/api/admin/setup-status');
+    if (setup.needs_setup) {
+      showLogin();
+      $('login-form').dataset.mode = 'setup';
+      $('login-form').querySelector('button').textContent = '设置管理员密码';
+      $('login-form').querySelector('.muted').textContent = '第一次使用，请设置管理员账号和密码';
+      return;
+    }
+  } catch (err) {}
   if (!state.token) {
     showLogin();
     return;

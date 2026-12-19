@@ -1,19 +1,38 @@
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
 const { db, nowIso, getStore, ready, query } = require('./db');
 const { hashPassword } = require('./auth');
 
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'admin';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'NailSalon2026';
+const LOCAL_PASSWORD_FILE = path.join(process.cwd(), '.local-admin-password');
+
+function resolveAdminPassword() {
+  if (process.env.ADMIN_PASSWORD) return process.env.ADMIN_PASSWORD;
+  if (fs.existsSync(LOCAL_PASSWORD_FILE)) {
+    return fs.readFileSync(LOCAL_PASSWORD_FILE, 'utf8').trim();
+  }
+  if (process.env.CURSOR_APP_ID) return '';
+  const generated = crypto.randomBytes(12).toString('base64url');
+  fs.writeFileSync(LOCAL_PASSWORD_FILE, generated, { mode: 0o600 });
+  return generated;
+}
+
+async function ensureAdmin() {
+  const admin = await db.prepare('SELECT id FROM admin_users WHERE username = ?').get(ADMIN_USERNAME);
+  if (admin) return;
+  const password = resolveAdminPassword();
+  if (!password) return;
+  await db.prepare('INSERT INTO admin_users (username, password_hash) VALUES (?, ?)').run(
+    ADMIN_USERNAME,
+    hashPassword(password)
+  );
+}
 
 async function seed() {
   await ready();
   if (await getStore()) {
-    const admin = await db.prepare('SELECT id FROM admin_users WHERE username = ?').get(ADMIN_USERNAME);
-    if (!admin) {
-      await db.prepare('INSERT INTO admin_users (username, password_hash) VALUES (?, ?)').run(
-        ADMIN_USERNAME,
-        hashPassword(ADMIN_PASSWORD)
-      );
-    }
+    await ensureAdmin();
     return { seeded: false };
   }
 
@@ -91,10 +110,7 @@ async function seed() {
     'INSERT INTO technicians (store_id, name, avatar, bio, enabled, sort_order) VALUES (1, ?, ?, ?, 1, ?)'
   ).run('陈夏', '/static/tech3.png', '擅长护理与延长，沟通耐心。', 3);
 
-  await db.prepare('INSERT INTO admin_users (username, password_hash) VALUES (?, ?)').run(
-    ADMIN_USERNAME,
-    hashPassword(ADMIN_PASSWORD)
-  );
+  await ensureAdmin();
 
   return { seeded: true };
 }
