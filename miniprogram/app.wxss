@@ -1,0 +1,25 @@
+page {
+  background: #f7f1f2;
+  color: #2b2224;
+  font-size: 28rpx;
+}
+.container { padding: 24rpx; }
+.card {
+  background: #fff;
+  border-radius: 20rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+}
+.muted { color: #7a6a6e; }
+.price { color: #b03048; font-weight: 600; }
+.btn {
+  background: #b03048;
+  color: #fff;
+  border-radius: 12rpx;
+  text-align: center;
+  padding: 20rpx;
+}
+.btn.ghost { background: #efe4e7; color: #2b2224; }
+.row { display: flex; justify-content: space-between; align-items: center; }
+.cover { width: 100%; height: 280rpx; border-radius: 16rpx; background: #f0e6e8; }
+.tag { display: inline-block; background: #efe4e7; padding: 4rpx 12rpx; border-radius: 999rpx; font-size: 22rpx; }

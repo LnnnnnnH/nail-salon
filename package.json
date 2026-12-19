@@ -1,0 +1,21 @@
+{
+  "name": "nail-salon",
+  "version": "1.0.0",
+  "private": true,
+  "description": "美甲店第一期：顾客端微信小程序 + 网页管理后台",
+  "scripts": {
+    "start": "node server/src/index.js",
+    "build": "node --check server/src/index.js && node --check server/src/booking.js && node --check server/src/auth.js && node --check server/src/db.js && node --check server/src/seed.js && node scripts/migrate.mjs",
+    "seed": "node server/src/seed.js",
+    "accept": "node scripts/acceptance-api.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "express": "^4.21.2",
+    "multer": "^2.5.0",
+    "pg": "^8.23.1"
+  }
+}

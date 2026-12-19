@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>美甲店管理后台</title>
+  <link rel="stylesheet" href="/admin/admin.css" />
+</head>
+<body>
+  <div id="login-view" class="login-wrap hidden">
+    <form id="login-form" class="card login-card">
+      <h1>美甲店后台</h1>
+      <p class="muted">店员使用管理员账号登录</p>
+      <label>账号<input name="username" autocomplete="username" value="admin" required /></label>
+      <label>密码<input name="password" type="password" autocomplete="current-password" required /></label>
+      <button type="submit">登录</button>
+      <p id="login-error" class="error"></p>
+    </form>
+  </div>
+
+  <div id="app-view" class="hidden">
+    <header class="topbar">
+      <button id="menu-btn" class="ghost" type="button">菜单</button>
+      <strong>指尖花园 · 后台</strong>
+      <button id="logout-btn" class="ghost" type="button">退出</button>
+    </header>
+    <nav id="nav" class="nav">
+      <button data-page="stats" class="active">统计</button>
+      <button data-page="appointments">预约</button>
+      <button data-page="banners">轮播图</button>
+      <button data-page="categories">分类</button>
+      <button data-page="services">服务</button>
+      <button data-page="technicians">美甲师</button>
+      <button data-page="settings">营业设置</button>
+    </nav>
+    <main id="main" class="main"></main>
+  </div>
+
+  <script src="/admin/admin.js"></script>
+</body>
+</html>

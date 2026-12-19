@@ -1,0 +1,11 @@
+<view class="container">
+  <view class="card" wx:for="{{items}}" wx:key="id" bindtap="goDetail" data-id="{{item.id}}">
+    <view class="row">
+      <text>{{item.service.name}}</text>
+      <text class="tag">{{item.statusText}}</text>
+    </view>
+    <view class="muted">{{item.date}} {{item.start_time}}-{{item.end_time}}</view>
+    <view>美甲师 {{item.technician.name}}</view>
+  </view>
+  <view wx:if="{{!items.length}}" class="muted">暂无预约</view>
+</view>

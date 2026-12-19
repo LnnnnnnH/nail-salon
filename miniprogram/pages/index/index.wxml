@@ -1,0 +1,22 @@
+<view class="container">
+  <swiper class="banner" indicator-dots autoplay circular>
+    <swiper-item wx:for="{{banners}}" wx:key="id">
+      <image class="banner-img" src="{{item.image_url}}" mode="aspectFill" />
+      <view class="banner-title">{{item.title}}</view>
+    </swiper-item>
+  </swiper>
+
+  <view class="row" style="margin: 24rpx 0;">
+    <text>热门服务</text>
+    <text class="muted" bindtap="goCategory">全部服务</text>
+  </view>
+
+  <view class="card" wx:for="{{hot}}" wx:key="id" bindtap="goService" data-id="{{item.id}}">
+    <image class="cover" src="{{item.cover_image}}" mode="aspectFill" />
+    <view class="row" style="margin-top: 16rpx;">
+      <text>{{item.name}}</text>
+      <text class="price">¥{{item.price}}</text>
+    </view>
+    <view class="muted">{{item.duration_minutes}} 分钟</view>
+  </view>
+</view>

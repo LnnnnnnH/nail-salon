@@ -1,0 +1,13 @@
+<view class="container">
+  <view class="card">
+    <view>登录说明</view>
+    <view class="muted" style="margin-top: 12rpx;">
+      微信一键登录、手机号授权和订阅消息需要真实 AppID，当前未配置。请使用模拟用户跑通预约和下单。
+    </view>
+  </view>
+  <view class="card">
+    <input placeholder="昵称" value="{{nickname}}" bindinput="onNick" />
+    <input placeholder="手机号" value="{{phone}}" bindinput="onPhone" style="margin-top: 16rpx;" />
+    <view class="btn" bindtap="mockLogin" style="margin-top: 24rpx;">模拟登录</view>
+  </view>
+</view>

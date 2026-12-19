@@ -1,0 +1,10 @@
+node_modules/
+.pglite/
+server/data/*.db
+server/data/*.db-*
+server/uploads/*
+!server/uploads/.gitkeep
+.env
+.local-admin-password
+*.log
+.DS_Store
