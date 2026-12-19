@@ -1,0 +1,5 @@
+.layout { display: flex; height: 100vh; }
+.side { width: 200rpx; background: #fff; }
+.side-item { padding: 28rpx 16rpx; color: #7a6a6e; }
+.side-item.active { color: #b03048; background: #f7f1f2; font-weight: 600; }
+.main { flex: 1; padding: 16rpx; }

@@ -1,0 +1,9 @@
+.tech { display: flex; gap: 16rpx; padding: 16rpx; border: 2rpx solid #eadde0; border-radius: 16rpx; margin-top: 16rpx; }
+.tech.active { border-color: #b03048; }
+.avatar { width: 88rpx; height: 88rpx; border-radius: 50%; background: #f0e6e8; }
+.dates { white-space: nowrap; margin-top: 16rpx; }
+.date { display: inline-block; padding: 12rpx 20rpx; margin-right: 12rpx; background: #f7f1f2; border-radius: 12rpx; }
+.date.active, .slot.active { background: #b03048; color: #fff; }
+.slots { display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 16rpx; }
+.slot { padding: 12rpx 20rpx; background: #f7f1f2; border-radius: 12rpx; }
+.slot.disabled { color: #b7a8ab; background: #f3ecee; }

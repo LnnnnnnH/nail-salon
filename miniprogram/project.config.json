@@ -1,0 +1,15 @@
+{
+  "description": "美甲店顾客端。未配置真实 AppID，请使用测试号或游客模式，登录为模拟。",
+  "packOptions": { "ignore": [] },
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": false
+  },
+  "compileType": "miniprogram",
+  "appid": "touristappid",
+  "projectname": "nail-salon",
+  "condition": {}
+}

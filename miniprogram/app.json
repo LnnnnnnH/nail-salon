@@ -1,0 +1,31 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/category/category",
+    "pages/service/service",
+    "pages/booking/booking",
+    "pages/orders/orders",
+    "pages/order-detail/order-detail",
+    "pages/profile/profile",
+    "pages/login/login"
+  ],
+  "window": {
+    "navigationBarTitleText": "指尖花园",
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f7f1f2"
+  },
+  "tabBar": {
+    "color": "#7a6a6e",
+    "selectedColor": "#b03048",
+    "backgroundColor": "#ffffff",
+    "list": [
+      { "pagePath": "pages/index/index", "text": "首页", "iconPath": "images/home.png", "selectedIconPath": "images/home-active.png" },
+      { "pagePath": "pages/category/category", "text": "服务", "iconPath": "images/service.png", "selectedIconPath": "images/service-active.png" },
+      { "pagePath": "pages/orders/orders", "text": "订单", "iconPath": "images/order.png", "selectedIconPath": "images/order-active.png" },
+      { "pagePath": "pages/profile/profile", "text": "我的", "iconPath": "images/me.png", "selectedIconPath": "images/me-active.png" }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

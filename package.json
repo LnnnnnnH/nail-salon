@@ -1,0 +1,18 @@
+{
+  "name": "nail-salon",
+  "version": "1.0.0",
+  "private": true,
+  "description": "美甲店第一期：顾客端微信小程序 + 网页管理后台",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/src/index.js",
+    "seed": "node --disable-warning=ExperimentalWarning server/src/seed.js",
+    "accept": "node --disable-warning=ExperimentalWarning scripts/acceptance-api.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "multer": "^2.5.0"
+  }
+}

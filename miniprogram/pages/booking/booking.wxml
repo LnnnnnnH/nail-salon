@@ -1,0 +1,41 @@
+<view class="container" wx:if="{{service}}">
+  <view class="card">
+    <view>{{service.name}}</view>
+    <view class="muted">{{service.duration_minutes}} 分钟 · 到店付款 ¥{{service.price}}</view>
+  </view>
+
+  <view class="card">
+    <view>选择美甲师（必选）</view>
+    <view class="tech {{technicianId === item.id ? 'active' : ''}}" wx:for="{{technicians}}" wx:key="id" data-id="{{item.id}}" bindtap="pickTech">
+      <image class="avatar" src="{{item.avatar}}" />
+      <view>
+        <view>{{item.name}}</view>
+        <view class="muted">{{item.bio}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view>选择日期</view>
+    <scroll-view scroll-x class="dates">
+      <view class="date {{date === item.date ? 'active' : ''}}" wx:for="{{dates}}" wx:key="date" data-date="{{item.date}}" bindtap="pickDate">{{item.date}}</view>
+    </scroll-view>
+  </view>
+
+  <view class="card">
+    <view>选择开始时间</view>
+    <view class="muted">{{hint}}</view>
+    <view class="slots">
+      <view
+        class="slot {{item.available ? '' : 'disabled'}} {{startTime === item.start ? 'active' : ''}}"
+        wx:for="{{slots}}"
+        wx:key="start"
+        data-start="{{item.start}}"
+        data-available="{{item.available}}"
+        bindtap="pickSlot"
+      >{{item.start}}</view>
+    </view>
+  </view>
+
+  <view class="btn" bindtap="submit">提交预约</view>
+</view>

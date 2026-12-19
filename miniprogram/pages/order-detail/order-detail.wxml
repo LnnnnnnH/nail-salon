@@ -1,0 +1,13 @@
+<view class="container" wx:if="{{item}}">
+  <view class="card">
+    <view class="row">
+      <text>{{item.service.name}}</text>
+      <text class="tag">{{item.statusText}}</text>
+    </view>
+    <view>日期 {{item.date}}</view>
+    <view>时间 {{item.start_time}} - {{item.end_time}}</view>
+    <view>美甲师 {{item.technician.name}}</view>
+    <view>到店付款 ¥{{item.price}}</view>
+  </view>
+  <view class="btn ghost" wx:if="{{item.status === 'pending' || item.status === 'confirmed'}}" bindtap="cancel">取消预约</view>
+</view>

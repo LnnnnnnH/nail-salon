@@ -1,0 +1,31 @@
+<view class="container" wx:if="{{user}}">
+  <view class="card">
+    <view>{{user.nickname || '顾客'}}</view>
+    <view class="muted">当前为模拟登录，未接入微信手机号授权</view>
+    <form bindsubmit="savePhone">
+      <input name="phone" placeholder="填写手机号" value="{{user.phone}}" />
+      <button class="btn" form-type="submit" style="margin-top: 16rpx;">保存手机号</button>
+    </form>
+  </view>
+
+  <view class="card">
+    <view class="row">
+      <text>预约记录</text>
+      <text class="muted" bindtap="goOrders">全部</text>
+    </view>
+    <view wx:for="{{records}}" wx:key="id" style="margin-top: 12rpx;">
+      {{item.date}} {{item.service.name}} · {{item.statusText}}
+    </view>
+    <view wx:if="{{!records.length}}" class="muted">暂无记录</view>
+  </view>
+
+  <view class="card">
+    <view>常用美甲师</view>
+    <view class="row" wx:for="{{technicians}}" wx:key="id" style="margin-top: 16rpx;">
+      <text>{{item.name}}</text>
+      <text class="tag" data-id="{{item.id}}" bindtap="toggleFav">
+        {{item.favored ? '已常用' : '设为常用'}}
+      </text>
+    </view>
+  </view>
+</view>

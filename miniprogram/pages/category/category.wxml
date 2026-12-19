@@ -1,0 +1,21 @@
+<view class="layout">
+  <scroll-view class="side" scroll-y>
+    <view
+      wx:for="{{categories}}"
+      wx:key="id"
+      class="side-item {{current === item.id ? 'active' : ''}}"
+      data-id="{{item.id}}"
+      bindtap="pick"
+    >{{item.name}}</view>
+  </scroll-view>
+  <scroll-view class="main" scroll-y>
+    <view class="card" wx:for="{{services}}" wx:key="id" bindtap="goService" data-id="{{item.id}}">
+      <image class="cover" src="{{item.cover_image}}" mode="aspectFill" />
+      <view class="row" style="margin-top: 12rpx;">
+        <text>{{item.name}}</text>
+        <text class="price">¥{{item.price}}</text>
+      </view>
+      <view class="muted">{{item.duration_minutes}} 分钟</view>
+    </view>
+  </scroll-view>
+</view>
