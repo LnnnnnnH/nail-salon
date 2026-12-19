@@ -194,7 +194,15 @@ app.get('/api/availability', wrap(async (req, res) => {
   res.json(result);
 }));
 
+function mockLoginAllowed() {
+  return !(process.env.CURSOR_APP_ID || '').trim();
+}
+
 app.post('/api/auth/mock-login', wrap(async (req, res) => {
+  if (!mockLoginAllowed()) {
+    return res.status(403).json({ error: '当前环境未开放模拟登录' });
+  }
+  if (tooManyLogins(req)) return res.status(429).json({ error: '尝试次数过多，请稍后再试' });
   const nickname = String(req.body.nickname || '模拟顾客').trim().slice(0, 40) || '模拟顾客';
   const phone = String(req.body.phone || '').trim();
   if (phone && !/^1\d{10}$/.test(phone)) return res.status(400).json({ error: '请填写11位手机号' });
@@ -210,6 +218,7 @@ app.post('/api/auth/mock-login', wrap(async (req, res) => {
     user = await db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
   }
   const token = await createSession('customer', user.id);
+  clearLoginFailures(req);
   res.json({
     token,
     user,

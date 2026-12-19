@@ -8,11 +8,13 @@ const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'admin';
 const LOCAL_PASSWORD_FILE = path.join(process.cwd(), '.local-admin-password');
 
 function resolveAdminPassword() {
+  if ((process.env.CURSOR_APP_ID || '').trim()) {
+    return process.env.ADMIN_PASSWORD || '';
+  }
   if (process.env.ADMIN_PASSWORD) return process.env.ADMIN_PASSWORD;
   if (fs.existsSync(LOCAL_PASSWORD_FILE)) {
     return fs.readFileSync(LOCAL_PASSWORD_FILE, 'utf8').trim();
   }
-  if (process.env.CURSOR_APP_ID) return '';
   const generated = crypto.randomBytes(12).toString('base64url');
   fs.writeFileSync(LOCAL_PASSWORD_FILE, generated, { mode: 0o600 });
   return generated;
