@@ -499,8 +499,7 @@ $('login-form').addEventListener('submit', async (e) => {
   $('login-error').textContent = '';
   const form = new FormData(e.target);
   try {
-    const setupMode = e.target.dataset.mode === 'setup';
-    const data = await api(setupMode ? '/api/admin/setup' : '/api/admin/login', {
+    const data = await api('/api/admin/login', {
       method: 'POST',
       body: JSON.stringify({ username: form.get('username'), password: form.get('password') }),
     });
@@ -525,16 +524,6 @@ document.querySelectorAll('#nav button').forEach((btn) => {
 });
 
 (async function boot() {
-  try {
-    const setup = await api('/api/admin/setup-status');
-    if (setup.needs_setup) {
-      showLogin();
-      $('login-form').dataset.mode = 'setup';
-      $('login-form').querySelector('button').textContent = '设置管理员密码';
-      $('login-form').querySelector('.muted').textContent = '第一次使用，请设置管理员账号和密码';
-      return;
-    }
-  } catch (err) {}
   if (!state.token) {
     showLogin();
     return;

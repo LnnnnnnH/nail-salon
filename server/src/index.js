@@ -8,7 +8,6 @@ const {
   verifyPassword,
   createSession,
   deleteSession,
-  hashPassword,
   requireAdmin,
   requireCustomer,
 } = require('./auth');
@@ -36,7 +35,7 @@ app.use(express.urlencoded({ extended: true }));
 const loginAttempts = new Map();
 
 function clientKey(req) {
-  return String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'local');
+  return String(req.socket.remoteAddress || 'local');
 }
 
 function tooManyLogins(req) {
@@ -354,26 +353,6 @@ app.post('/api/appointments/:id/cancel', requireCustomer, wrap(async (req, res) 
   ).run(String(req.body.reason || '顾客取消'), nowIso(), row.id);
   const updated = await db.prepare('SELECT * FROM appointments WHERE id = ?').get(row.id);
   res.json({ item: await appointmentView(updated) });
-}));
-
-app.get('/api/admin/setup-status', wrap(async (req, res) => {
-  const admin = await db.prepare('SELECT id FROM admin_users LIMIT 1').get();
-  res.json({ needs_setup: !admin });
-}));
-
-app.post('/api/admin/setup', wrap(async (req, res) => {
-  const existing = await db.prepare('SELECT id FROM admin_users LIMIT 1').get();
-  if (existing) return res.status(400).json({ error: '管理员已设置' });
-  const username = String(req.body.username || 'admin').trim() || 'admin';
-  const password = String(req.body.password || '');
-  if (password.length < 8) return res.status(400).json({ error: '密码至少 8 位' });
-  await db.prepare('INSERT INTO admin_users (username, password_hash) VALUES (?, ?)').run(
-    username,
-    hashPassword(password)
-  );
-  const admin = await db.prepare('SELECT * FROM admin_users WHERE username = ?').get(username);
-  const token = await createSession('admin', admin.id);
-  res.json({ token, username: admin.username });
 }));
 
 app.post('/api/admin/login', wrap(async (req, res) => {
